@@ -1,0 +1,72 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: |
+  aws-sam
+  Sample SAM Template for aws-sam
+
+Parameters:
+  UserPoolArn: 
+    Type: String
+
+Globals:
+  Function:
+    Timeout: 3
+  Api:
+    Auth:
+      AddDefaultAuthorizerToCorsPreflight: false
+    Cors: 
+      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+      AllowMethods: "'OPTIONS,GET,PUT,POST,DELETE,PATCH'"
+      AllowOrigin: "'*'" # Or specify a specific origin, e.g., 'https://your-domain.com'
+      # AllowCredentials: true # Optional: Set to true if credentials (cookies, HTTP authentication) are allowed
+      # MaxAge: "'600'" # Optional: Max age in seconds for preflight request cache
+
+Resources:
+  MyApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !Ref UserPoolArn
+
+  GreetFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: greet/
+      Handler: app.lambdaHandler
+      Runtime: nodejs22.x
+      Architectures:
+        - x86_64
+      Events:
+        Greet:
+          Type: Api
+          Properties:
+            Path: /greet
+            RestApiId: !Ref MyApi
+            Method: post
+    Metadata:
+      # Manage esbuild properties
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2020
+        Sourcemap: true
+        EntryPoints:
+          - app.ts
+
+Outputs:
+  # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
+  # Find out more about other implicit resources you can reference within SAM
+  # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
+  GreetApi:
+    Description: API Gateway endpoint URL for Prod stage for Hello World function
+    Value: !Sub https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/prod/greet/
+  GreetFunction:
+    Description: Hello World Lambda Function ARN
+    Value: !GetAtt GreetFunction.Arn
+  GreetFunctionIamRole:
+    Description: Implicit IAM Role created for Hello World function
+    Value: !GetAtt GreetFunctionRole.Arn
