@@ -32,6 +32,31 @@ Resources:
           CognitoAuthorizer:
             UserPoolArn: !Ref UserPoolArn
 
+  FakeUsersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: fake-users/
+      Handler: app.lambdaHandler
+      Runtime: nodejs22.x
+      Architectures:
+        - x86_64
+      Events:
+        FakeUsers:
+          Type: Api
+          Properties:
+            Path: /fake-users
+            RestApiId: !Ref MyApi
+            Method: get
+    Metadata:
+      # Manage esbuild properties
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2020
+        Sourcemap: true
+        EntryPoints:
+          - app.ts
+  
   GreetFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -70,3 +95,13 @@ Outputs:
   GreetFunctionIamRole:
     Description: Implicit IAM Role created for Hello World function
     Value: !GetAtt GreetFunctionRole.Arn
+
+  FakeUsersApi:
+    Description: API Gateway endpoint URL for Prod stage for Hello World function
+    Value: !Sub https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/prod/fake-users/
+  FakeUsersFunction:
+    Description: Hello World Lambda Function ARN
+    Value: !GetAtt FakeUsersFunction.Arn
+  FakeUsersFunctionIamRole:
+    Description: Implicit IAM Role created for Hello World function
+    Value: !GetAtt FakeUsersFunctionRole.Arn
